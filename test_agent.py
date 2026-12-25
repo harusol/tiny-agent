@@ -1,6 +1,7 @@
 import unittest
+from unittest.mock import patch
 
-from agent import parse_action
+from agent import confirm, parse_action
 
 
 class ParseActionTests(unittest.TestCase):
@@ -16,6 +17,17 @@ class ParseActionTests(unittest.TestCase):
         for reply in ("no action", '{"tool": }'):
             with self.subTest(reply=reply):
                 self.assertIsNone(parse_action(reply))
+
+
+@patch.dict("os.environ", {"YOLO": "0"})
+class ConfirmTests(unittest.TestCase):
+    def test_enter_declines_by_default(self):
+        with patch("builtins.input", return_value=""):
+            self.assertFalse(confirm({"tool": "write_file"}))
+
+    def test_accepts_y_ignoring_case_and_spaces(self):
+        with patch("builtins.input", return_value=" Y "):
+            self.assertTrue(confirm({"tool": "write_file"}))
 
 
 if __name__ == "__main__":
