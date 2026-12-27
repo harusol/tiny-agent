@@ -1,7 +1,9 @@
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from agent import confirm, parse_action
+from agent import confirm, parse_action, run_tool
 
 
 class ParseActionTests(unittest.TestCase):
@@ -28,6 +30,21 @@ class ConfirmTests(unittest.TestCase):
     def test_accepts_y_ignoring_case_and_spaces(self):
         with patch("builtins.input", return_value=" Y "):
             self.assertTrue(confirm({"tool": "write_file"}))
+
+
+class FileToolTests(unittest.TestCase):
+    def test_write_and_read_utf8_in_new_directory(self):
+        with TemporaryDirectory() as root:
+            path = str(Path(root) / "notes" / "example.txt")
+            content = "第一行\n第二行\n"
+            run_tool({"tool": "write_file", "path": path, "content": content})
+            self.assertEqual(run_tool({"tool": "read_file", "path": path}), content)
+
+    def test_missing_file_returns_error_message(self):
+        with TemporaryDirectory() as root:
+            path = str(Path(root) / "missing.txt")
+            result = run_tool({"tool": "read_file", "path": path})
+            self.assertIn("FileNotFoundError", result)
 
 
 if __name__ == "__main__":
