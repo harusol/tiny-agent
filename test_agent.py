@@ -3,7 +3,25 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest.mock import patch
 
-from agent import confirm, parse_action, run_tool
+from agent import confirm, parse_action, render, run_tool
+
+
+class RenderTests(unittest.TestCase):
+    def test_empty_history(self):
+        self.assertEqual(render([]), "")
+
+    def test_preserves_roles_order_and_multiline_output(self):
+        history = [
+            {"role": "user", "content": "读取笔记"},
+            {"role": "assistant", "content": '{"tool": "read_file", "path": "notes.txt"}'},
+            {"role": "tool", "content": "第一行\n第二行"},
+        ]
+        expected = (
+            "[user]\n读取笔记\n\n"
+            '[assistant]\n{"tool": "read_file", "path": "notes.txt"}\n\n'
+            "[tool]\n第一行\n第二行"
+        )
+        self.assertEqual(render(history), expected)
 
 
 class ParseActionTests(unittest.TestCase):
